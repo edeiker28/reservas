@@ -19,8 +19,10 @@ services:
     volumes:
       - ./backend:/app
     depends_on:
-      - redis
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     command: celery -A app.workers.celery_app worker --loglevel=info
 
   db:
