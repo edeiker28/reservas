@@ -30,7 +30,13 @@ async def get_current_user(
     # Activar RLS para esta sesión
     await set_rls_tenant(db, str(tenant_id))
 
-    result = await db.execute(select(User).where(User.id == user_id, User.is_active == True))
+    result = await db.execute(
+        select(User).where(
+            User.id == user_id,
+            User.tenant_id == tenant_id,
+            User.is_active.is_(True),
+        )
+    )
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
@@ -40,7 +46,7 @@ async def get_current_user(
 
 async def get_tenant_by_slug(slug: str, db: AsyncSession) -> Tenant:
     result = await db.execute(
-        select(Tenant).where(Tenant.slug == slug, Tenant.is_active == True, Tenant.deleted_at == None)
+        select(Tenant).where(Tenant.slug == slug, Tenant.is_active.is_(True), Tenant.deleted_at.is_(None))
     )
     tenant = result.scalar_one_or_none()
     if not tenant:
