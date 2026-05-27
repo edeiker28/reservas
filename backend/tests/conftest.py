@@ -1,3 +1,4 @@
+import os
 import uuid
 import pytest
 import pytest_asyncio
@@ -10,8 +11,12 @@ from app.core.database import Base, get_db
 from app.core.security import hash_password
 from app.models.tenant import Tenant
 from app.models.user import User
+import app.models  # noqa — ensures all models are registered on Base.metadata
 
-TEST_DATABASE_URL = "postgresql+asyncpg://reservas:reservas@localhost:5432/reservas_test"
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://reservas:reservas@localhost:5432/reservas_test"
+)
 
 test_engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
 TestSessionLocal = async_sessionmaker(bind=test_engine, class_=AsyncSession, expire_on_commit=False)
@@ -29,9 +34,14 @@ async def create_tables():
 
 @pytest_asyncio.fixture
 async def db():
-    async with TestSessionLocal() as session:
-        yield session
-        await session.rollback()
+    async with test_engine.connect() as conn:
+        await conn.begin()
+        session = AsyncSession(bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint")
+        try:
+            yield session
+        finally:
+            await session.close()
+            await conn.rollback()
 
 
 @pytest_asyncio.fixture
@@ -42,7 +52,7 @@ async def client(db):
     app.dependency_overrides[get_db] = override_get_db
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_db, None)
 
 
 @pytest_asyncio.fixture
