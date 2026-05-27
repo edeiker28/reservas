@@ -1,39 +1,54 @@
 import os
 import uuid
+import asyncio
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.pool import NullPool
 
+import app.models  # noqa — ensures all models are registered on Base.metadata; must be first to avoid name collision
 from app.main import app
 from app.core.database import Base, get_db
 from app.core.security import hash_password
 from app.models.tenant import Tenant
 from app.models.user import User
-import app.models  # noqa — ensures all models are registered on Base.metadata
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
     "postgresql+asyncpg://reservas:reservas@localhost:5432/reservas_test"
 )
 
-test_engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
-TestSessionLocal = async_sessionmaker(bind=test_engine, class_=AsyncSession, expire_on_commit=False)
+
+@pytest.fixture(scope="session")
+def event_loop():
+    """Session-scoped event loop so all tests and fixtures share one loop."""
+    policy = asyncio.get_event_loop_policy()
+    loop = policy.new_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest.fixture(scope="session")
+def test_engine(event_loop):
+    """Create the async engine once per session, bound to the session event loop."""
+    engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+    return engine
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
-async def create_tables():
+async def create_tables(test_engine):
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    await test_engine.dispose()
 
 
 @pytest_asyncio.fixture
-async def db():
+async def db(test_engine):
     async with test_engine.connect() as conn:
         await conn.begin()
         session = AsyncSession(bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint")
