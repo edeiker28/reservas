@@ -1,12 +1,12 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class RegisterRequest(BaseModel):
     business_name: str
-    slug: str
+    slug: str = Field(..., pattern=r"^[a-z0-9-]+$")
     timezone: str = "America/Bogota"
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8)
 
 
 class LoginRequest(BaseModel):

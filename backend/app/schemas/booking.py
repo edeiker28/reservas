@@ -1,16 +1,24 @@
 import uuid
-from datetime import datetime
-from pydantic import BaseModel, EmailStr
+from datetime import datetime, timezone
+from typing import Literal
+from pydantic import BaseModel, EmailStr, field_validator
 
 
 class BookingCreate(BaseModel):
     service_id: uuid.UUID
     staff_id: uuid.UUID
-    starts_at: datetime  # cliente envía en hora local del negocio (naive)
+    starts_at: datetime
     client_name: str
     client_email: EmailStr
     client_phone: str | None = None
     notes: str | None = None
+
+    @field_validator("starts_at")
+    @classmethod
+    def must_be_timezone_aware(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            raise ValueError("starts_at must be timezone-aware (include UTC offset)")
+        return v
 
 
 class BookingOut(BaseModel):
@@ -29,5 +37,5 @@ class BookingOut(BaseModel):
 
 
 class BookingStatusUpdate(BaseModel):
-    status: str  # confirmed | cancelled | no_show | completed
+    status: Literal["confirmed", "cancelled", "no_show", "completed"]
     notes: str | None = None

@@ -21,7 +21,7 @@ async def get_current_user(
         payload = decode_access_token(token)
         user_id = uuid.UUID(payload["sub"])
         tenant_id = uuid.UUID(payload["tenant_id"])
-    except (ValueError, KeyError):
+    except (ValueError, KeyError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido",
