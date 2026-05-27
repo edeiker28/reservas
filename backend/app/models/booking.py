@@ -52,6 +52,9 @@ class Booking(UUIDMixin, TimestampMixin, Base):
 class BookingStatusLog(UUIDMixin, Base):
     __tablename__ = "booking_status_logs"
 
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, index=True
+    )
     booking_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("bookings.id"), nullable=False, index=True
     )

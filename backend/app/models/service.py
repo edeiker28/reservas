@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import datetime
 from sqlalchemy import String, Boolean, Numeric, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
@@ -17,7 +18,7 @@ class Service(UUIDMixin, TimestampMixin, Base):
     duration_min: Mapped[int] = mapped_column(nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    deleted_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="services")
     bookings: Mapped[list["Booking"]] = relationship("Booking", back_populates="service")

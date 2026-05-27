@@ -1,5 +1,5 @@
-from datetime import time, date, datetime
-from sqlalchemy import String, Boolean, ForeignKey, Time, Date, DateTime, Text
+from datetime import time, date
+from sqlalchemy import String, Boolean, ForeignKey, Time, Date, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
@@ -11,6 +11,9 @@ class AvailabilityRule(UUIDMixin, TimestampMixin, Base):
     """Horario recurrente: ej. Lunes 09:00-18:00"""
     __tablename__ = "availability_rules"
 
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, index=True
+    )
     staff_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("staff_members.id"), nullable=False, index=True
     )
@@ -28,6 +31,9 @@ class AvailabilityException(UUIDMixin, TimestampMixin, Base):
     """Excepciones: vacaciones, festivos, cierre anticipado"""
     __tablename__ = "availability_exceptions"
 
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, index=True
+    )
     staff_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("staff_members.id"), nullable=False, index=True
     )
